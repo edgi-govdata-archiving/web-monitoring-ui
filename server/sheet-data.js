@@ -131,7 +131,8 @@ export function addChangeToImportant (data) {
     // 6
     annotation.sig_6 ? 'y' : '',
     // Choose from drop down menu (2 columns)
-    '', '',
+    '',
+    '',
     // Leave blank (used on Patterns sheet)
     '',
     // Further Notes
@@ -200,7 +201,8 @@ function addAuthentication (requestData) {
         clientEmail,
         null,
         privateKey,
-        ['https://www.googleapis.com/auth/spreadsheets']);
+        ['https://www.googleapis.com/auth/spreadsheets']
+      );
 
       authClient.authorize((error, tokens) => {
         if (error) return reject(error);

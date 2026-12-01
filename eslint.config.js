@@ -40,9 +40,13 @@ export default defineConfig([
         'error',
         'unix',
       ],
-      '@stylistic/object-curly-spacing': [
+      '@stylistic/list-style': [
         'error',
-        'always',
+        {
+          overrides: {
+            '{}': { singleLine: { spacing: 'always' } },
+          },
+        },
       ],
       '@stylistic/quotes': [
         'error',
