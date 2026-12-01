@@ -39,7 +39,7 @@
     "mini-css-extract-plugin": "^2.10.2",
     "nock": "^15.0.6",
     "postcss": "^8.5.33",
-    "postcss-loader": "^8.2.1",
+    "postcss-loader": "^8.2.2",
     "react": "^19.3.1",
     "react-aria-modal": "^5.0.2",
     "react-dom": "^19.3.1",
