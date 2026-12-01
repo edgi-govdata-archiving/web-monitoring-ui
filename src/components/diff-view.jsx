@@ -226,7 +226,7 @@ export default class DiffView extends Component {
       );
     }
     else {
-      dataLoad = Promise.all([ fetchRawText(a), fetchRawText(b) ])
+      dataLoad = Promise.all([fetchRawText(a), fetchRawText(b)])
         .then(([rawA, rawB]) => ({ rawA, rawB }));
     }
 

@@ -125,8 +125,9 @@ export function addTargetBlank (document) {
           // Escape backslashes first, then quotes for JS string context
           const escapedId = targetId.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
           // Use getElementsByName instead of querySelector to avoid CSS selector injection
-          node.setAttribute('onclick',
-            `event.preventDefault(); (document.getElementById('${escapedId}') || document.getElementsByName('${escapedId}')[0])?.scrollIntoView({ behavior: 'smooth' });`
+          node.setAttribute(
+            'onclick',
+            `event.preventDefault();(document.getElementById('${escapedId}') || document.getElementsByName('${escapedId}')[0])?.scrollIntoView({ behavior: 'smooth' });`
           );
         }
         else {

@@ -25,7 +25,8 @@ export default function NavBar ({ children = null, title = 'EDGI Web Monitoring'
               to="/pages"
               end
               className={({ isActive }) => [
-                navStyles.navLink, isActive ? navStyles.navLinkActive : ''
+                navStyles.navLink,
+                isActive ? navStyles.navLinkActive : ''
               ].join(' ')}
             >
               All Pages

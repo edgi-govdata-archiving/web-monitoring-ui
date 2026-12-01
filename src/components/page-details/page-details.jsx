@@ -306,7 +306,8 @@ export default class PageDetails extends Component {
   _loadPage (pageId) {
     // TODO: handle the missing `.versions` collection problem better
     const fromList = this.props.pages && this.props.pages.find(
-      (page) => page.uuid === pageId && !!page.versions);
+      (page) => page.uuid === pageId && !!page.versions
+    );
 
     this.setState({
       error: null,

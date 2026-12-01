@@ -333,7 +333,8 @@ export default class WebMonitoringDb {
     }
 
     options.headers = new Headers(
-      Object.assign(final_options.headers, options.headers));
+      Object.assign(final_options.headers, options.headers)
+    );
     Object.assign(final_options, options);
 
     return fetch(url, final_options);

@@ -19,7 +19,9 @@ const maxContextLineLength = 300;
 export default class ChangesOnlyDiff extends Component {
   render () {
     const changesOnly = this.props.diffData.diff.reduce(
-      getContextualDiff, []);
+      getContextualDiff, 
+      []
+    );
 
     return (
       <List
