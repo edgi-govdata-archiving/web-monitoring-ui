@@ -54,11 +54,12 @@ export default class SandboxedHtml extends PureComponent {
 
   _updateContent () {
     let source = transformSource(this.props.html, document => {
+      document = setDocumentBase(document, this.props.baseUrl);
+      document = removeInlineCsp(document);
       if (this.props.transform) {
         document = this.props.transform(document) || document;
       }
-      document = removeInlineCsp(document);
-      return setDocumentBase(document, this.props.baseUrl);
+      return document;
     });
 
     if (source !== this._frame.getAttribute('srcdoc')) {
@@ -132,6 +133,69 @@ function setDocumentBase (document, baseUrl) {
       document.head.appendChild(base);
     }
   }
+
+  // Ensure that inline scripts see the correct URL and also cannot randomly
+  // navigate by setting `window.location` properties.
+  document.querySelectorAll('script').forEach(node => {
+    if (node.src) {
+      return;
+    }
+
+    // TODO: This script should probably be a real function that we stringify
+    // so we get nice formatting and linting, etc. Also it probably belongs in
+    // html-transforms.js.
+    // TODO: Show a banner when a script attempts to set the location instead
+    // of just denying it. We generally want the user to know the page tried to
+    // redirect! See: https://github.com/edgi-govdata-archiving/web-monitoring-ui/issues/201
+    const code = node.innerHTML;
+    node.innerHTML = `(function() {
+      const originalSource = function() { with (this) { ${code} } };
+      const url = new URL('${baseUrl.replace(/'/g, '%27').replace(/\\/, '%5C')}');
+      const fakeLocation = {
+        // TODO: allow setting href if it only differs by hash.
+        get href() { return url.href; },
+        get protocol() { return url.protocol; },
+        get host() { return url.host; },
+        get hostname() { return url.hostname; },
+        get port() { return url.port; },
+        get pathname() { return url.pathname; },
+        get search() { return url.search; },
+        get hash() { return url.hash; },
+        get origin() { return url.origin; },
+        assign () {},
+        reload () {},
+        replace () {},
+        toString() { return url.href; },
+
+        // Allow setting the hash, since it jsut does in-document navigation.
+        set hash(value) {
+          window.location.hash = value;
+        }
+      };
+      const fakeWindow = new Proxy(window, {
+        get(target, prop, receiver) {
+          if (prop === 'self' || prop === 'window' || prop === 'top') {
+            return receiver;
+          } else if (prop === 'location') {
+            return fakeLocation;
+          }
+          const result = target[prop];
+          if (typeof result === 'function') {
+            return result.bind(target);
+          }
+          return result;
+        },
+
+        set(target, property, value, receiver) {
+          if (property === 'location') {
+            return false;
+          }
+          return Reflect.set(target, property, value);
+        }
+      });
+      originalSource.call(fakeWindow);
+    })();`;
+  });
 
   return document;
 }
