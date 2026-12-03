@@ -172,14 +172,15 @@ function setDocumentBase (document, baseUrl) {
           window.location.hash = value;
         }
       };
+      const windowNames = new Set(['self', 'window', 'top', 'globalThis']);
       const fakeWindow = new Proxy(window, {
-        get(target, prop, receiver) {
-          if (prop === 'self' || prop === 'window' || prop === 'top') {
+        get(target, property, receiver) {
+          if (windowNames.has(property)) {
             return receiver;
-          } else if (prop === 'location') {
+          } else if (property === 'location') {
             return fakeLocation;
           }
-          const result = target[prop];
+          const result = target[property];
           if (typeof result === 'function') {
             return result.bind(target);
           }
