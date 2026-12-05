@@ -136,6 +136,8 @@ function setDocumentBase (document, baseUrl) {
 
   // Ensure that inline scripts see the correct URL and also cannot randomly
   // navigate by setting `window.location` properties.
+  // We *should* load remote scripts through a service workers that applies the
+  // same thing to them, but we're not there yet.
   document.querySelectorAll('script').forEach(node => {
     if (node.src) {
       return;
@@ -147,9 +149,48 @@ function setDocumentBase (document, baseUrl) {
     // TODO: Show a banner when a script attempts to set the location instead
     // of just denying it. We generally want the user to know the page tried to
     // redirect! See: https://github.com/edgi-govdata-archiving/web-monitoring-ui/issues/201
-    const code = node.innerHTML;
-    node.innerHTML = `(function() {
-      const originalSource = function() { with (this) { ${code} } };
+    let code = node.innerHTML.trim();
+
+    // Separate out the strict mode declaration, since we need to move it.
+    let strictDeclaration = code.match(/^['"]use strict['"]\s*;?/s);
+    if (strictDeclaration) {
+      code = code.slice(strictDeclaration.length);
+    }
+
+    // Replace assignments to the global `location` symbol with assignments to
+    // `globalThis.location` so our proxy can catch and handle them. Turn this:
+    //
+    //     location = 'https://somewhere.com/';
+    //
+    // Into this:
+    //
+    //     globalThis.location = 'https://somewhere.com/';
+    //
+    // We wouldn't need this if we could use the `with` statement, but it
+    // doesn't work in modules or strict mode.
+    //
+    // This looks for any instance of `location =` that is:
+    // - Not preceded by a const, let, or var declaration.
+    // - Not preceded by a character that could be part of an identifier (so
+    //   we don't catch `mylocation = `).
+    // - Not followed by a character that turns the `=` into another operator.
+    code = code.replace(/(?<!const\s+|let\s+|var\s+|[$_.\p{ID_Continue}])location(\s*=[^=>])/ug, (_match, suffix) => {
+      return `globalThis.location${suffix}`;
+    });
+
+    node.innerHTML = `${strictDeclaration};(function() {
+      const originalSource = function() {
+        let window = this;
+        let globalThis = this;
+        let self = this;
+        // let document = this;
+        let location = this.location;
+        let top = this;
+        let parent = this;
+        let frames = this;
+        let opener = this.opener;
+        ${code};
+      };
       const url = new URL('${baseUrl.replace(/'/g, '%27').replace(/\\/, '%5C')}');
       const fakeLocation = {
         // TODO: allow setting href if it only differs by hash.
@@ -172,13 +213,15 @@ function setDocumentBase (document, baseUrl) {
           window.location.hash = value;
         }
       };
-      const windowNames = new Set(['self', 'window', 'top', 'globalThis']);
+      const windowNames = new Set(['self', 'window', 'top', 'globalThis', 'frames', 'parent']);
       const fakeWindow = new Proxy(window, {
         get(target, property, receiver) {
           if (windowNames.has(property)) {
             return receiver;
           } else if (property === 'location') {
             return fakeLocation;
+          } else if (property === 'opener') {
+           return null;
           }
           const result = target[property];
           if (typeof result === 'function') {
