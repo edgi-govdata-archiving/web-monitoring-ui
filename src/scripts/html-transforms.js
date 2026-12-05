@@ -112,7 +112,7 @@ export function removeClientRedirect (document) {
  */
 export function addTargetBlank (document) {
   // Add target="_blank" to all <a> tags except intra-page and javascript: links
-  document.querySelectorAll('a').forEach(node => {
+  document.querySelectorAll('a, map area').forEach(node => {
     const href = node.getAttribute('href') || '';
     if (href.startsWith('#')) {
       // For intra-page links, handle scrolling via JavaScript to avoid issues
