@@ -184,11 +184,11 @@ function setDocumentBase (document, baseUrl) {
         let window = this;
         let globalThis = this;
         let self = this;
-        // let document = this;
-        let location = this.location;
         let top = this;
         let parent = this;
         let frames = this;
+        let document = this.document;
+        let location = this.location;
         let opener = this.opener;
         ${code};
       },
@@ -223,6 +223,28 @@ function wrapWithFakeGlobals(baseUrl, runnerFunction) {
     }
   };
 
+  const fakeDocument = new Proxy(document, {
+    get (target, property, receiver) {
+      if (property === 'location') {
+        return fakeLocation;
+      }
+
+      const result = target[property];
+      if (typeof result === 'function') {
+        return result.bind(target);
+      }
+
+      return result;
+    },
+
+    set (target, property, value, _receiver) {
+      if (property === 'location') {
+        return false;
+      }
+      return Reflect.set(target, property, value);
+    }
+  });
+
   const windowNames = new Set(['self', 'window', 'top', 'globalThis', 'frames', 'parent']);
   const fakeWindow = new Proxy(window, {
     get (target, property, receiver) {
@@ -231,6 +253,9 @@ function wrapWithFakeGlobals(baseUrl, runnerFunction) {
       }
       else if (property === 'opener') {
         return null;
+      }
+      else if (property === 'document') {
+        return fakeDocument;
       }
       else if (windowNames.has(property)) {
         return receiver;
