@@ -230,6 +230,66 @@ function setDocumentBase (document, baseUrl) {
 function setupFakeGlobals (baseUrl) {
   const url = new URL(baseUrl || window.location.href);
 
+  function escapeHtml (text) {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  // TODO: should probably only inject the banner into the page once (maybe
+  // do it during source transformation instead of at runtime) and unify most
+  // of the implementation with the `<meta refresh>` banner in
+  // `html-transforms.js`, which this is based on.
+  function showRedirectDialog (field, newValue) {
+    const targetUrl = new URL(url);
+    targetUrl[field] = newValue;
+    const target = targetUrl.href;
+
+    const banner = document.createElement('dialog');
+    banner.closedBy = 'any';
+    banner.className = 'wm-redirect-banner-script';
+    Object.assign(banner.style, {
+      background: '#fcf8e3',
+      border: '1px solid #ddd',
+      borderRadius: '5px',
+      margin: '1.5em 1em',
+      padding: '1em',
+      boxShadow: '0px 2px 15px rgba(0, 0, 0, 0.4)',
+    });
+    banner.innerHTML = `
+      <h1>Redirect Canceled</h1>
+      <p>
+        This page contains an automatic redirect that runs
+        <em style="font-style: italic !important;">after</em> the page loads
+        using JavaScript code.
+        Because the redirect happens after the page loads instead of before,
+        we can’t show a highlighted comparison of the redirect destination.
+      </p>
+      <p>
+        This page redirects to:
+        <a href="${target}" target="_blank" rel="noopener noreferrer">
+          <code style="font-family: monospace !important">
+            ${escapeHtml(target)}
+          </code>
+        </a>
+      </p>
+      <button
+        onclick="document.querySelector('.wm-redirect-banner-script').close();"
+        style="
+          display: block;
+          font-size: inherit;
+          margin: 1em auto 0.5em;
+          padding: 0.1em 1em;
+        "
+      >Cancel Redirect</button>
+    `;
+    banner.addEventListener('close', () => banner.remove());
+    document.body.append(banner);
+
+    banner.showModal();
+  }
+
   const fakeLocation = {
     // TODO: allow setting href if it only differs by hash.
     get href () { return url.href; },
@@ -241,15 +301,25 @@ function setupFakeGlobals (baseUrl) {
     get search () { return url.search; },
     get hash () { return url.hash; },
     get origin () { return url.origin; },
-    assign () {},
+    assign (value) { showRedirectDialog('href', value); },
     reload () {},
-    replace () {},
+    replace (value) { showRedirectDialog('href', value); },
     toString () { return url.href; },
 
     // Allow setting the hash, since it jsut does in-document navigation.
     set hash (value) {
       window.location.hash = value;
-    }
+    },
+
+    // If something tries to change the location otherwise, show a dialog.
+    set href (value) { showRedirectDialog('href', value); },
+    set protocol (value) { showRedirectDialog('protocol', value); },
+    set host (value) { showRedirectDialog('host', value); },
+    set hostname (value) { showRedirectDialog('hostname', value); },
+    set port (value) { showRedirectDialog('port', value); },
+    set pathname (value) { showRedirectDialog('pathname', value); },
+    set search (value) { showRedirectDialog('search', value); },
+    set origin (value) { showRedirectDialog('origin', value); },
   };
 
   const fakeDocument = new Proxy(window.document, {
@@ -268,6 +338,7 @@ function setupFakeGlobals (baseUrl) {
 
     set (target, property, value, _receiver) {
       if (property === 'location') {
+        fakeLocation.href = value;
         return false;
       }
       return Reflect.set(target, property, value);
@@ -302,6 +373,7 @@ function setupFakeGlobals (baseUrl) {
 
     set (target, property, value, _receiver) {
       if (property === 'location') {
+        fakeLocation.href = value;
         return false;
       }
       return Reflect.set(target, property, value);
