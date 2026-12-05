@@ -134,11 +134,23 @@ function setDocumentBase (document, baseUrl) {
     }
   }
 
-  // Ensure that inline scripts see the correct URL and also cannot randomly
-  // navigate by setting `window.location` properties.
-  // We *should* load remote scripts through a service workers that applies the
+  // Ensure inline scripts don't think they're framed, see the correct URL, and
+  // also cannot randomly navigate by setting `window.location` properties.
+  // We *should* load remote scripts through a service worker that applies the
   // same thing to them, but we're not there yet.
+  //
+  // TODO: we should look into using Wombat.js or Wabac.js for this instead.
+  // They're designed for doing this (and more!) in web archives. But I'm not
+  // sure if it will let us interrupt location changes.
+  let injectedSetup = false;
   document.querySelectorAll('script').forEach(node => {
+    if (!injectedSetup) {
+      injectedSetup = true;
+      const setupScript = document.createElement('script');
+      setupScript.innerHTML = `(${setupFakeGlobals})('${baseUrl.replace(/'/g, '%27').replace(/\\/, '%5C')}')`;
+      node.insertAdjacentElement('beforebegin', setupScript);
+    }
+
     if (node.src) {
       return;
     }
@@ -152,7 +164,7 @@ function setDocumentBase (document, baseUrl) {
     let code = node.innerHTML.trim();
 
     // Separate out the strict mode declaration, since we need to move it.
-    let strictDeclaration = code.match(/^['"]use strict['"]\s*;?/s);
+    let strictDeclaration = code.match(/^['"]use strict['"]\s*;?/s) || '';
     if (strictDeclaration) {
       code = code.slice(strictDeclaration.length);
     }
@@ -178,28 +190,45 @@ function setDocumentBase (document, baseUrl) {
       return `globalThis.location${suffix}`;
     });
 
-    node.innerHTML = `${strictDeclaration};(${wrapWithFakeGlobals})(
-      '${baseUrl.replace(/'/g, '%27').replace(/\\/, '%5C')}',
-      function() {
-        let window = this;
-        let globalThis = this;
-        let self = this;
-        let top = this;
-        let parent = this;
-        let frames = this;
-        let document = this.document;
-        let location = this.location;
-        let opener = this.opener;
+    // Wrap the code in a block instead of a function, so top-level `var`
+    // declarations can leak out and become globals. Unfortunately this won't
+    // work for `let` or `const`. However, creating globals like this has been
+    // pretty frowned upon since before `let` and `const` existed, so scenarios
+    // where those declarations will be used to create globals should be rare
+    // (also, avoiding that is kind of the point of `let` and `const`).
+    //
+    // An important caveat here is that this won't let us set the value of
+    // `this` like we could if wrapping in a function. It *seems* like the need
+    // for this is more rare than the need for globals so far. Short of fully
+    // parsing the JS, some wacky future ideas:
+    // - Use a function so we can set `this`, but make a list of `var xyz`
+    //   seen in the source and add a trailer at the end of the function body
+    //   to see if those variables exist. If so, set them on the global object.
+    // - Decide whether to use a block or function based on whether
+    //   `this.location`, `this.top`, etc. show up in the source.
+    // Neither is super accurate, but maybe good enough if we hit problems.
+    //
+    // NOTE: if you add an entry here, make sure to add it to the
+    // implementation(s) in `setupFakeGlobals`!
+    node.innerHTML = `${strictDeclaration};{
+        let window = ___wm_fake_global___;
+        let globalThis = window;
+        let self = window;
+        let top = window;
+        let parent = window;
+        let frames = window;
+        let document = window.document;
+        let location = window.location;
+        let opener = window.opener;
         ${code};
-      },
-    )`;
+    }`;
   });
 
   return document;
 }
 
-function wrapWithFakeGlobals (baseUrl, runnerFunction) {
-  const url = new URL(baseUrl);
+function setupFakeGlobals (baseUrl) {
+  const url = new URL(baseUrl || window.location.href);
 
   const fakeLocation = {
     // TODO: allow setting href if it only differs by hash.
@@ -245,6 +274,8 @@ function wrapWithFakeGlobals (baseUrl, runnerFunction) {
     }
   });
 
+  // NOTE: if you add a new window name or other special property in `get()`,
+  // make sure to also add it to the wrapped script body in `setDocumentBase`.
   const windowNames = new Set(['self', 'window', 'top', 'globalThis', 'frames', 'parent']);
   const fakeWindow = new Proxy(window, {
     get (target, property, receiver) {
@@ -277,5 +308,5 @@ function wrapWithFakeGlobals (baseUrl, runnerFunction) {
     }
   });
 
-  runnerFunction.call(fakeWindow);
+  window.___wm_fake_global___ = fakeWindow;
 }
