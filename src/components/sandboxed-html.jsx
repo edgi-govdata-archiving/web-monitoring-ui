@@ -178,8 +178,9 @@ function setDocumentBase (document, baseUrl) {
       return `globalThis.location${suffix}`;
     });
 
-    node.innerHTML = `${strictDeclaration};(function() {
-      const originalSource = function() {
+    node.innerHTML = `${strictDeclaration};(${wrapWithFakeGlobals})(
+      '${baseUrl.replace(/'/g, '%27').replace(/\\/, '%5C')}',
+      function() {
         let window = this;
         let globalThis = this;
         let self = this;
@@ -190,56 +191,66 @@ function setDocumentBase (document, baseUrl) {
         let frames = this;
         let opener = this.opener;
         ${code};
-      };
-      const url = new URL('${baseUrl.replace(/'/g, '%27').replace(/\\/, '%5C')}');
-      const fakeLocation = {
-        // TODO: allow setting href if it only differs by hash.
-        get href() { return url.href; },
-        get protocol() { return url.protocol; },
-        get host() { return url.host; },
-        get hostname() { return url.hostname; },
-        get port() { return url.port; },
-        get pathname() { return url.pathname; },
-        get search() { return url.search; },
-        get hash() { return url.hash; },
-        get origin() { return url.origin; },
-        assign () {},
-        reload () {},
-        replace () {},
-        toString() { return url.href; },
-
-        // Allow setting the hash, since it jsut does in-document navigation.
-        set hash(value) {
-          window.location.hash = value;
-        }
-      };
-      const windowNames = new Set(['self', 'window', 'top', 'globalThis', 'frames', 'parent']);
-      const fakeWindow = new Proxy(window, {
-        get(target, property, receiver) {
-          if (windowNames.has(property)) {
-            return receiver;
-          } else if (property === 'location') {
-            return fakeLocation;
-          } else if (property === 'opener') {
-           return null;
-          }
-          const result = target[property];
-          if (typeof result === 'function') {
-            return result.bind(target);
-          }
-          return result;
-        },
-
-        set(target, property, value, receiver) {
-          if (property === 'location') {
-            return false;
-          }
-          return Reflect.set(target, property, value);
-        }
-      });
-      originalSource.call(fakeWindow);
-    })();`;
+      },
+    )`;
   });
 
   return document;
+}
+
+function wrapWithFakeGlobals(baseUrl, runnerFunction) {
+  const url = new URL(baseUrl);
+
+  const fakeLocation = {
+    // TODO: allow setting href if it only differs by hash.
+    get href () { return url.href; },
+    get protocol () { return url.protocol; },
+    get host () { return url.host; },
+    get hostname () { return url.hostname; },
+    get port () { return url.port; },
+    get pathname () { return url.pathname; },
+    get search () { return url.search; },
+    get hash () { return url.hash; },
+    get origin () { return url.origin; },
+    assign () {},
+    reload () {},
+    replace () {},
+    toString () { return url.href; },
+
+    // Allow setting the hash, since it jsut does in-document navigation.
+    set hash(value) {
+      window.location.hash = value;
+    }
+  };
+
+  const windowNames = new Set(['self', 'window', 'top', 'globalThis', 'frames', 'parent']);
+  const fakeWindow = new Proxy(window, {
+    get (target, property, receiver) {
+      if (property === 'location') {
+        return fakeLocation;
+      }
+      else if (property === 'opener') {
+        return null;
+      }
+      else if (windowNames.has(property)) {
+        return receiver;
+      }
+
+      const result = target[property];
+      if (typeof result === 'function') {
+        return result.bind(target);
+      }
+
+      return result;
+    },
+
+    set (target, property, value, _receiver) {
+      if (property === 'location') {
+        return false;
+      }
+      return Reflect.set(target, property, value);
+    }
+  });
+
+  runnerFunction.call(fakeWindow);
 }
