@@ -79,11 +79,11 @@ export function removeClientRedirect (document) {
           This page contains an automatic redirect that runs
           <em style="font-style: italic !important;">after</em> the page loads.
           Because the redirect happens after the page loads instead of before,
-          we can’t show a highlighted comparison of page.
+          we can’t show a highlighted comparison of the redirect destination.
         </p>
         <p>
           This page redirects to:
-          <a href="${target}">
+          <a href="${target}" target="_blank" rel="noopener noreferrer">
             <code style="font-family: monospace !important">
               ${escapeHtml(target)}
             </code>
