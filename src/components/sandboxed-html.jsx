@@ -164,7 +164,7 @@ function setDocumentBase (document, baseUrl) {
     let code = node.innerHTML.trim();
 
     // Separate out the strict mode declaration, since we need to move it.
-    let strictDeclaration = code.match(/^['"]use strict['"]\s*;?/s) || '';
+    let strictDeclaration = (code.match(/^['"]use strict['"]\s*;?/s) || [''])[0];
     if (strictDeclaration) {
       code = code.slice(strictDeclaration.length);
     }
