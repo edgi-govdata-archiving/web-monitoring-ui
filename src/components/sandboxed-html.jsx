@@ -57,6 +57,7 @@ export default class SandboxedHtml extends PureComponent {
       if (this.props.transform) {
         document = this.props.transform(document) || document;
       }
+      document = removeInlineCsp(document);
       return setDocumentBase(document, this.props.baseUrl);
     });
 
@@ -80,6 +81,26 @@ function transformSource (source, transformer) {
   let newDocument = parser.parseFromString(source, 'text/html');
   newDocument = transformer(newDocument);
   return `<!doctype html>\n${newDocument.documentElement.outerHTML}`;
+}
+
+/**
+ * Remove any inline CSP declarations from a document. Since we mess with URLs
+ * and resources in order to display the page correctly, a CSP may cause things
+ * to fail that otherwise shouldn't.
+ *
+ * (Note that we already break CSP *headers*, so this doesn't massively change
+ * the security situation. We rely on decent sanboxing and other approaches to
+ * keep things as secure as we reasonably can.)
+ * @private
+ *
+ * @param {HTMLDocument} document
+ * @returns {HTMLDocument}
+ */
+function removeInlineCsp (document) {
+  for (const node of document.querySelectorAll('meta[http-equiv="Content-Security-Policy"]')) {
+    node.remove();
+  }
+  return document;
 }
 
 /**
