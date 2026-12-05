@@ -198,7 +198,7 @@ function setDocumentBase (document, baseUrl) {
   return document;
 }
 
-function wrapWithFakeGlobals(baseUrl, runnerFunction) {
+function wrapWithFakeGlobals (baseUrl, runnerFunction) {
   const url = new URL(baseUrl);
 
   const fakeLocation = {
@@ -218,12 +218,12 @@ function wrapWithFakeGlobals(baseUrl, runnerFunction) {
     toString () { return url.href; },
 
     // Allow setting the hash, since it jsut does in-document navigation.
-    set hash(value) {
+    set hash (value) {
       window.location.hash = value;
     }
   };
 
-  const fakeDocument = new Proxy(document, {
+  const fakeDocument = new Proxy(window.document, {
     get (target, property, receiver) {
       if (property === 'location') {
         return fakeLocation;
