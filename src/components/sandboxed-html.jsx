@@ -258,6 +258,18 @@ function setupFakeGlobals (baseUrl) {
       boxShadow: '0px 2px 15px rgba(0, 0, 0, 0.4)',
     });
     banner.innerHTML = `
+      <style type="text/css">
+        .wm-redirect-banner-script h1 {
+          font-size: 2em;
+          line-height: 1.4;
+          margin: 0 0 0.25em;
+        }
+        .wm-redirect-banner-script p {
+          font-size: 1em;
+          line-height: 1.3;
+          margin: 0.65em 0;
+        }
+      </style>
       <h1>Redirect Canceled</h1>
       <p>
         This page contains an automatic redirect that runs
