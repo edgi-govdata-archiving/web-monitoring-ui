@@ -53,7 +53,7 @@ function sourceLabel (version) {
 function statusLabel (version) {
   const status = version.status || 200;
   if (version.network_error) {
-    return '✗ (Error) ';
+    return '✗ (Offline) ';
   }
   else if (status >= 400) {
     return `✗ (${version.status} Error) `;
