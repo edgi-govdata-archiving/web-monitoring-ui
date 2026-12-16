@@ -138,6 +138,7 @@ export function addTargetBlank (document) {
     }
     else if (!href.startsWith('javascript:')) {
       node.setAttribute('target', '_blank');
+      node.setAttribute('rel', 'noreferrer');
     }
   });
   return document;
