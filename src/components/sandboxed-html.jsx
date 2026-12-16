@@ -115,9 +115,15 @@ function removeInlineCsp (document) {
  */
 function setDocumentBase (document, baseUrl) {
   if (baseUrl) {
-    const base = document.querySelector('base')
-      || document.createElement('base');
-    base.href = baseUrl;
+    let base = document.querySelector('base');
+    if (base) {
+      const existingBaseUrl = base.getAttribute('href') || '';
+      base.href = new URL(existingBaseUrl, baseUrl).href;
+    }
+    else {
+      base = document.createElement('base');
+      base.href = baseUrl;
+    }
 
     // <meta charset> tags don't work unless they are first, so if one is
     // present, modify <head> content *after* it.
