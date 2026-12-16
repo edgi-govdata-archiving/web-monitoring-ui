@@ -248,7 +248,15 @@ function setupFakeGlobals (baseUrl) {
   // of the implementation with the `<meta refresh>` banner in
   // `html-transforms.js`, which this is based on.
   function showRedirectDialog (field, newValue) {
-    const targetUrl = new URL(url);
+    // NOTE: The use of `document.baseURI` here requires us to have set a
+    // `<base>` element correctly in the document. We use this instead of the
+    // local `url` variable here because the archived snapshot we are
+    // displaying may have included its own customized `<base>`, and we need to
+    // incorporate that in order to correctly reflect where this redirects to.
+    //
+    // This matches browser behavior, where reading `window.location` reflects
+    // the actual URL of the page, but *setting* it gets merged with `<base>`.
+    const targetUrl = new URL(document.baseURI);
     targetUrl[field] = newValue;
     const target = targetUrl.href;
 
