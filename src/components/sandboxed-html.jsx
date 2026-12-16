@@ -32,7 +32,7 @@ export default class SandboxedHtml extends PureComponent {
   render () {
     // 'allow-popups' is needed for addTargetBlank for html-transforms.js
     return <iframe
-      sandbox="allow-forms allow-scripts allow-popups"
+      sandbox="allow-forms allow-scripts allow-popups allow-downloads"
       ref={frame => { this._frame = frame; }}
     />;
   }
