@@ -46,10 +46,10 @@
     "react-router": "^8.5.3",
     "react-tooltip": "^6.0.13",
     "style-loader": "^4.0.0",
-    "webpack": "^5.113.0",
+    "webpack": "^5.114.4",
     "webpack-bundle-analyzer": "^5.4.3",
-    "webpack-cli": "^7.3.1",
-    "webpack-dev-middleware": "^8.6.3"
+    "webpack-cli": "^8.0.0",
+    "webpack-dev-middleware": "^8.9.1"
   },
   "scripts": {
     "analyze": "npm run build-production -- --analyze",
