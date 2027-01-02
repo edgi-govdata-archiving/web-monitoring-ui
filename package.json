@@ -38,7 +38,7 @@
     "lint-staged": "^17.6.2",
     "mini-css-extract-plugin": "^2.10.2",
     "nock": "^15.0.7",
-    "postcss": "^8.5.33",
+    "postcss": "^8.5.35",
     "postcss-loader": "^8.2.2",
     "react": "^19.3.1",
     "react-aria-modal": "^5.0.2",
